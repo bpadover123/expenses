@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Expense Report</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f7f7f5;
+    --bg3: #f0efec;
+    --text: #1a1a18;
+    --text2: #6b6b67;
+    --text3: #9b9b96;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --blue: #185FA5;
+    --blue-bg: #E6F1FB;
+    --green: #3B6D11;
+    --green-bg: #EAF3DE;
+    --red: #A32D2D;
+    --red-bg: #FCEBEB;
+    --radius: 10px;
+    --radius-sm: 7px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #252523;
+      --bg3: #2e2e2b;
+      --text: #f0efec;
+      --text2: #a8a8a3;
+      --text3: #6b6b67;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.18);
+      --blue: #85B7EB;
+      --blue-bg: #0c2a44;
+      --green: #97C459;
+      --green-bg: #1a2e08;
+      --red: #F09595;
+      --red-bg: #3a1010;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    min-height: 100vh;
+  }
+
+  .shell {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 28px;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+    background: var(--text);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-mark svg { color: var(--bg); }
+
+  .logo-text {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .step-strip {
+    display: flex;
+    gap: 0;
+    margin-bottom: 32px;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 20px 10px 0;
+    font-size: 13px;
+    color: var(--text3);
+    border-bottom: 2px solid transparent;
+    cursor: default;
+  }
+
+  .step.active {
+    color: var(--text);
+    font-weight: 500;
+    border-bottom-color: var(--text);
+  }
+
+  .step-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg3);
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text2);
+  }
+
+  .step.active .step-num {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text3);
+    margin-bottom: 14px;
+  }
+
+  .field-row {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+  }
+
+  .field label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+  }
+
+  .field input {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 9px 12px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    background: var(--bg2);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus { border-color: var(--blue); }
+  .field input::placeholder { color: var(--text3); }
+
+  .upload-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 36px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg2);
+    margin-top: 16px;
+  }
+
+  .upload-zone:hover, .upload-zone.drag {
+    border-color: var(--blue);
+    background: var(--blue-bg);
+  }
+
+  .upload-zone.has-file {
+    border-style: solid;
+    border-color: var(--green);
+    background: var(--green-bg);
+  }
+
+  .upload-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--bg3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+  }
+
+  .upload-zone.has-file .upload-icon {
+    background: var(--green-bg);
+  }
+
+  .upload-title {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .upload-sub {
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  .upload-sub a {
+    color: var(--blue);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .upload-meta {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    border: 0.5px solid var(--border2);
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.15s, opacity 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: var(--bg2); }
+
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  .btn-primary:hover { opacity: 0.82; }
+
+  .btn-green {
+    background: var(--green);
+    color: var(--green-bg);
+    border-color: var(--green);
+  }
+
+  .btn-green:hover { opacity: 0.85; }
+
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+
+  .actions { display: flex; justify-content: flex-end; margin-top: 20px; }
+
+  .info-box {
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--text2);
+    margin-top: 16px;
+    line-height: 1.6;
+  }
+
+  .info-box strong { color: var(--text); }
+
+  .error-box {
+    background: var(--red-bg);
+    border: 0.5px solid var(--red);
+    border-radius: var(--radius-sm);
+    padding: 11px 16px;
+    font-size: 13px;
+    color: var(--red);
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .parsing-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 72px 24px;
+    text-align: center;
+  }
+
+  .spinner {
+    width: 36px;
+    height: 36px;
+    border: 2.5px solid var(--border);
+    border-top-color: var(--text);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+    margin-bottom: 18px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .parsing-wrap h2 { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+  .parsing-wrap p { font-size: 13px; color: var(--text2); }
+
+  .emp-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 20px;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--blue-bg);
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .emp-name { font-weight: 500; font-size: 14px; }
+  .emp-meta { font-size: 12px; color: var(--text2); }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .toolbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .pill {
+    padding: 5px 12px;
+    font-size: 12px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border2);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+
+  .pill.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .pill:hover:not(.active) { background: var(--bg2); }
+
+  .tx-count { font-size: 13px; color: var(--text2); }
+
+  .table-wrap {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    overflow-x: auto;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+
+  th {
+    text-align: left;
+    padding: 9px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text3);
+    background: var(--bg2);
+    border-bottom: 0.5px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 8px 12px;
+    border-bottom: 0.5px solid var(--border);
+    vertical-align: top;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr.approved td { background: color-mix(in srgb, var(--green-bg) 30%, transparent); }
+
+  td select, td input[type=text], td textarea {
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    width: 100%;
+    outline: none;
+  }
+
+  td select:focus, td input[type=text]:focus, td textarea:focus { border-color: var(--blue); }
+  td textarea { resize: vertical; min-height: 44px; line-height: 1.45; }
+
+  input[type=checkbox] { width: 15px; height: 15px; cursor: pointer; accent-color: var(--blue); }
+
+  .mono { font-family: 'SF Mono', 'Fira Mono', 'Consolas', monospace; font-size: 12px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .badge-cat { background: var(--bg3); color: var(--text2); }
+  .badge-yes { background: var(--green-bg); color: var(--green); }
+  .badge-no { background: var(--bg3); color: var(--text2); }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .metric {
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+  }
+
+  .metric-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text3);
+    margin-bottom: 5px;
+  }
+
+  .metric-val { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .metric-val.green { color: var(--green); }
+
+  .cat-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .cat-name { width: 160px; font-size: 13px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cat-track { flex: 1; height: 8px; background: var(--bg3); border-radius: 20px; overflow: hidden; }
+  .cat-fill { height: 100%; background: var(--blue); border-radius: 20px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+  .cat-amt { font-size: 12px; color: var(--text2); min-width: 72px; text-align: right; font-family: 'SF Mono','Fira Mono','Consolas',monospace; }
+
+  .report-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+
+  .divider { height: 0.5px; background: var(--border); margin: 28px 0; }
+
+  @media (max-width: 600px) {
+    .shell { padding: 0 16px 60px; }
+    .field-row { flex-direction: column; }
+    .topbar { padding: 16px 0 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="16" y2="13"/>
+          <line x1="8" y1="17" x2="16" y2="17"/>
+        </svg>
+      </div>
+      <span class="logo-text">Expense Report</span>
+    </div>
+  </div>
+
+  <!-- API KEY GATE -->
+  <div id="step-apikey">
+    <div style="max-width:480px; margin:60px auto 0;">
+      <div style="margin-bottom:24px;">
+        <div style="font-size:18px;font-weight:600;margin-bottom:6px;">Enter your API key</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.6;">Your key is saved in this browser only — never stored in the file or shared anywhere except Anthropic's API directly. You only need to do this once per device.</div>
+      </div>
+      <div class="card">
+        <div class="field" style="margin-bottom:14px;">
+          <label>Anthropic API key <span style="color:var(--red)">*</span></label>
+          <input type="password" id="apikey-input" placeholder="sk-ant-api03-..." style="font-family:monospace;font-size:13px;" />
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:16px;">Get your key at <a href="https://console.anthropic.com" target="_blank" style="color:var(--blue);">console.anthropic.com</a> → API Keys</div>
+        <button class="btn btn-primary" id="apikey-save-btn" style="width:100%;justify-content:center;">Save &amp; continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="main-app" style="display:none;">
+  <div class="step-strip">
+    <div class="step active" id="tab-upload"><div class="step-num">1</div> Details &amp; Upload</div>
+    <div class="step" id="tab-classify"><div class="step-num">2</div> Classify</div>
+    <div class="step" id="tab-report"><div class="step-num">3</div> Report</div>
+  </div>
+
+  <!-- STEP 1: UPLOAD -->
+  <div id="step-upload">
+    <div id="error-box" class="error-box"></div>
+
+    <div class="card">
+      <div class="section-label">Your details</div>
+      <div class="field-row">
+        <div class="field">
+          <label>First name <span style="color:var(--red)">*</span></label>
+          <input type="text" id="emp-first" placeholder="Jane" autocomplete="given-name" />
+        </div>
+        <div class="field">
+          <label>Last name <span style="color:var(--red)">*</span></label>
+          <input type="text" id="emp-last" placeholder="Smith" autocomplete="family-name" />
+        </div>
+        <div class="field">
+          <label>Period (optional)</label>
+          <input type="text" id="emp-period" placeholder="e.g. March 2025" />
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:20px;">Statement PDF</div>
+      <div class="upload-zone" id="drop-zone">
+        <div class="upload-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <div class="upload-title" id="upload-title">Drop your Amex PDF here</div>
+        <div class="upload-sub">or <a onclick="document.getElementById('pdf-input').click()">browse to upload</a></div>
+        <div class="upload-meta" id="upload-meta">American Express monthly statement · PDF up to 20MB</div>
+        <input type="file" id="pdf-input" accept=".pdf" style="display:none;" />
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>How it works</strong> — Your PDF is sent directly to Claude AI, which reads every transaction and pre-classifies each one by category and whether it looks like a client expense. You then review, adjust, and approve before exporting a clean CSV.
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="start-btn" disabled>Parse statement →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: PARSING -->
+  <div id="step-parsing" style="display:none;">
+    <div class="parsing-wrap">
+      <div class="spinner"></div>
+      <h2>Parsing statement…</h2>
+      <p id="parse-status">Reading transactions from your PDF</p>
+    </div>
+  </div>
+
+  <!-- STEP 3: CLASSIFY -->
+  <div id="step-classify" style="display:none;">
+    <div class="emp-banner" id="emp-banner"></div>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span class="tx-count" id="row-count"></span>
+        <button class="pill active" data-filter="all">All</button>
+        <button class="pill" data-filter="pending">Needs review</button>
+        <button class="pill" data-filter="approved">Approved</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="approve-all-btn">Approve all</button>
+        <button class="btn btn-primary" id="go-report-btn">View report →</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="tx-table">
+        <colgroup>
+          <col style="width:88px">
+          <col style="width:175px">
+          <col style="width:82px">
+          <col style="width:148px">
+          <col style="width:148px">
+          <col style="width:78px">
+          <col>
+          <col style="width:52px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Merchant</th>
+            <th style="text-align:right">Amount</th>
+            <th>Category</th>
+            <th>Customer</th>
+            <th>Client?</th>
+            <th>Reasoning</th>
+            <th style="text-align:center">Done</th>
+          </tr>
+        </thead>
+        <tbody id="tx-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- STEP 4: REPORT -->
+  <div id="step-report" style="display:none;">
+    <div class="emp-banner" id="emp-banner-report"></div>
+
+    <div class="report-toolbar">
+      <button class="btn" id="back-btn">← Back to classify</button>
+      <button class="btn btn-green" id="export-btn">↓ Export CSV</button>
+    </div>
+
+    <div class="metrics" id="metrics"></div>
+
+    <div class="section-label">Spend by category</div>
+    <div id="cat-chart" style="margin-bottom:8px;"></div>
+
+    <div class="divider"></div>
+
+    <div class="section-label">Approved transactions</div>
+    <div class="table-wrap">
+      <table>
+        <colgroup>
+          <col style="width:90px">
+          <col>
+          <col style="width:92px">
+          <col style="width:148px">
+          <col style="width:68px">
+          <col>
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Merchant</th>
+            <th style="text-align:right">Amount</th>
+            <th>Category</th>
+            <th>Client?</th>
+            <th>Reasoning</th>
+          </tr>
+        </thead>
+        <tbody id="report-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  </div><!-- /main-app -->
+
+</div>
+
+<script>
+  let API_KEY = localStorage.getItem('expense_api_key') || '';
+
+  // API key gate
+  if (API_KEY) {
+    document.getElementById('step-apikey').style.display = 'none';
+    document.getElementById('main-app').style.display = 'block';
+  }
+
+  document.getElementById('apikey-save-btn').addEventListener('click', function() {
+    const val = document.getElementById('apikey-input').value.trim();
+    if (!val || !val.startsWith('sk-')) {
+      alert('Please enter a valid Anthropic API key (starts with sk-).');
+      return;
+    }
+    API_KEY = val;
+    localStorage.setItem('expense_api_key', val);
+    document.getElementById('step-apikey').style.display = 'none';
+    document.getElementById('main-app').style.display = 'block';
+  });
+
+  document.getElementById('apikey-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('apikey-save-btn').click();
+  });
+  const CATEGORIES = ['Meals & Entertainment','Travel','Software/Subscriptions','Office Supplies','Marketing','Other'];
+
+  let transactions = [];
+  let activeFilter = 'all';
+  let employeeInfo = {};
+  let pendingFile = null;
+
+  const $ = id => document.getElementById(id);
+  const show = (id, v = 'block') => $(id).style.display = v;
+  const hide = id => $(id).style.display = 'none';
+
+  function setTab(t) {
+    ['upload','classify','report'].forEach(n => {
+      const el = $('tab-' + n);
+      el.className = 'step' + (n === t ? ' active' : '');
+    });
+  }
+
+  function initials(f, l) {
+    return ((f||'').charAt(0) + (l||'').charAt(0)).toUpperCase();
+  }
+
+  function checkReady() {
+    const ok = $('emp-first').value.trim() && $('emp-last').value.trim() && pendingFile;
+    $('start-btn').disabled = !ok;
+  }
+
+  ['emp-first','emp-last'].forEach(id => $(id).addEventListener('input', checkReady));
+
+  $('pdf-input').addEventListener('change', e => {
+    if (e.target.files[0]) { pendingFile = e.target.files[0]; markFile(pendingFile.name); checkReady(); }
+  });
+
+  const dz = $('drop-zone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag');
+    const f = e.dataTransfer.files[0];
+    if (f && f.name.endsWith('.pdf')) { pendingFile = f; markFile(f.name); checkReady(); }
+  });
+
+  function markFile(name) {
+    dz.classList.add('has-file');
+    $('upload-title').textContent = 'PDF selected';
+    $('upload-meta').textContent = name;
+  }
+
+  $('start-btn').addEventListener('click', () => {
+    const first = $('emp-first').value.trim();
+    const last  = $('emp-last').value.trim();
+    if (!first || !last) { showError('Please enter your first and last name.'); return; }
+    if (!pendingFile)    { showError('Please select a PDF file.'); return; }
+    employeeInfo = { first, last, period: $('emp-period').value.trim() };
+    processFile(pendingFile);
+  });
+
+  async function processFile(file) {
+    hideError();
+    hide('step-upload'); show('step-parsing');
+    $('parse-status').textContent = 'Reading PDF and extracting transactions…';
+    try {
+      const b64 = await toBase64(file);
+      $('parse-status').textContent = 'Classifying transactions with Claude…';
+      const txs = await parseWithClaude(b64);
+      transactions = txs.map((t, i) => ({ ...t, id: i, approved: false, customer: t.customer || '' }));
+      renderBanners();
+      renderClassify();
+      hide('step-parsing'); show('step-classify');
+      setTab('classify');
+    } catch (err) {
+      hide('step-parsing'); show('step-upload');
+      showError('Error: ' + (err.message || 'Could not parse the PDF. Please try again.'));
+    }
+  }
+
+  function toBase64(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload  = () => res(r.result.split(',')[1]);
+      r.onerror = () => rej(new Error('File read failed'));
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function parseWithClaude(b64) {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': API_KEY,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-client': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4096,
+        system: `You are an expense report assistant. Extract every transaction from the Amex PDF and return ONLY a valid JSON array — no markdown, no explanation, no code fences. Each element: {"date":"MM/DD/YYYY","merchant":"name","amount":12.34,"category":"one of: Meals & Entertainment|Travel|Software/Subscriptions|Office Supplies|Marketing|Other","isClientExpense":true/false,"customer":"customer name or empty string","reasoning":"1-2 sentences explaining the category and whether it is a client expense"}`,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } },
+            { type: 'text', text: 'Extract all transactions from this Amex statement and return as a JSON array.' }
+          ]
+        }]
+      })
+    });
+
+    if (!resp.ok) {
+      const e = await resp.json().catch(() => ({}));
+      throw new Error(e.error?.message || 'API error ' + resp.status);
+    }
+
+    const data = await resp.json();
+    const text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    if (!Array.isArray(parsed)) throw new Error('Unexpected response format from Claude');
+    return parsed;
+  }
+
+  function showError(msg) { const b = $('error-box'); b.textContent = msg; b.style.display = 'block'; }
+  function hideError() { $('error-box').style.display = 'none'; }
+
+  function bannerHTML() {
+    const { first, last, period } = employeeInfo;
+    return `
+      <div class="avatar">${initials(first, last)}</div>
+      <div>
+        <div class="emp-name">${first} ${last}</div>
+        <div class="emp-meta">${period || 'No period specified'}</div>
+      </div>`;
+  }
+
+  function renderBanners() {
+    $('emp-banner').innerHTML = bannerHTML();
+    $('emp-banner-report').innerHTML = bannerHTML();
+  }
+
+  function getVisible() {
+    if (activeFilter === 'approved') return transactions.filter(t => t.approved);
+    if (activeFilter === 'pending')  return transactions.filter(t => !t.approved);
+    return transactions;
+  }
+
+  function renderClassify() {
+    $('row-count').textContent = `${transactions.filter(t => t.approved).length} of ${transactions.length} approved`;
+    const visible = getVisible();
+    const tbody = $('tx-body');
+    tbody.innerHTML = '';
+    visible.forEach(tx => {
+      const tr = document.createElement('tr');
+      if (tx.approved) tr.classList.add('approved');
+      tr.innerHTML = `
+        <td style="white-space:nowrap;font-size:12px;">${tx.date}</td>
+        <td style="font-size:12px;word-break:break-word;">${tx.merchant}</td>
+        <td class="mono" style="text-align:right;">$${Number(tx.amount).toFixed(2)}</td>
+        <td>
+          <select onchange="upd(${tx.id},'category',this.value)">
+            ${CATEGORIES.map(c => `<option${c === tx.category ? ' selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </td>
+        <td><input type="text" value="${tx.customer || ''}" placeholder="Customer name…" onchange="upd(${tx.id},'customer',this.value)" /></td>
+        <td>
+          <select onchange="upd(${tx.id},'isClientExpense',this.value==='yes')">
+            <option value="yes"${tx.isClientExpense ? ' selected' : ''}>Yes</option>
+            <option value="no"${!tx.isClientExpense ? ' selected' : ''}>No</option>
+          </select>
+        </td>
+        <td><textarea onchange="upd(${tx.id},'reasoning',this.value)">${tx.reasoning || ''}</textarea></td>
+        <td style="text-align:center;padding-top:10px;">
+          <input type="checkbox" ${tx.approved ? 'checked' : ''} onchange="upd(${tx.id},'approved',this.checked)" />
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  window.upd = (id, field, val) => {
+    const tx = transactions.find(t => t.id === id);
+    if (tx) { tx[field] = val; renderClassify(); }
+  };
+
+  document.querySelectorAll('.pill[data-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll('.pill[data-filter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderClassify();
+    });
+  });
+
+  $('approve-all-btn').addEventListener('click', () => {
+    transactions.forEach(t => t.approved = true);
+    renderClassify();
+  });
+
+  $('go-report-btn').addEventListener('click', () => {
+    const approved = transactions.filter(t => t.approved);
+    if (!approved.length) { alert('Please approve at least one transaction first.'); return; }
+    renderReport(approved);
+    hide('step-classify'); show('step-report'); setTab('report');
+  });
+
+  $('back-btn').addEventListener('click', () => {
+    hide('step-report'); show('step-classify'); setTab('classify');
+  });
+
+  function renderReport(approved) {
+    const total  = approved.reduce((s, t) => s + Number(t.amount), 0);
+    const client = approved.filter(t => t.isClientExpense).reduce((s, t) => s + Number(t.amount), 0);
+    const byCategory = {};
+    approved.forEach(t => { byCategory[t.category] = (byCategory[t.category] || 0) + Number(t.amount); });
+
+    $('metrics').innerHTML = `
+      <div class="metric"><div class="metric-label">Total expenses</div><div class="metric-val">$${total.toFixed(2)}</div></div>
+      <div class="metric"><div class="metric-label">Client expenses</div><div class="metric-val green">$${client.toFixed(2)}</div></div>
+      <div class="metric"><div class="metric-label">Transactions</div><div class="metric-val">${approved.length}</div></div>
+      <div class="metric"><div class="metric-label">Categories used</div><div class="metric-val">${Object.keys(byCategory).length}</div></div>`;
+
+    const max = Math.max(...Object.values(byCategory));
+    $('cat-chart').innerHTML = Object.entries(byCategory)
+      .sort((a, b) => b[1] - a[1])
+      .map(([cat, amt]) => `
+        <div class="cat-row">
+          <div class="cat-name">${cat}</div>
+          <div class="cat-track"><div class="cat-fill" style="width:${(amt / max * 100).toFixed(1)}%"></div></div>
+          <div class="cat-amt">$${amt.toFixed(2)}</div>
+        </div>`).join('');
+
+    $('report-body').innerHTML = approved.map(t => `
+      <tr>
+        <td style="font-size:12px;white-space:nowrap;">${t.date}</td>
+        <td style="font-size:12px;">${t.merchant}</td>
+        <td class="mono" style="text-align:right;">$${Number(t.amount).toFixed(2)}</td>
+        <td><span class="badge badge-cat">${t.category}</span></td>
+        <td><span class="badge ${t.isClientExpense ? 'badge-yes' : 'badge-no'}">${t.isClientExpense ? 'Yes' : 'No'}</span></td>
+        <td style="font-size:12px;color:var(--text2);">${t.reasoning || '—'}</td>
+      </tr>`).join('');
+  }
+
+  $('export-btn').addEventListener('click', () => {
+    const approved = transactions.filter(t => t.approved);
+    const { first, last, period } = employeeInfo;
+    const emp = `${first} ${last}`;
+    const rows = [['Employee','Period','Date','Merchant','Amount','Category','Customer','Client Expense','Reasoning']];
+    approved.forEach(t => rows.push([
+      emp, period || '', t.date,
+      `"${t.merchant}"`,
+      Number(t.amount).toFixed(2),
+      t.category,
+      `"${t.customer || ''}"`,
+      t.isClientExpense ? 'Yes' : 'No',
+      `"${(t.reasoning || '').replace(/"/g, "'")}"`
+    ]));
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `expense_${last.toLowerCase()}_${(period||'').replace(/\s+/g,'-').toLowerCase() || Date.now()}.csv`;
+    a.click();
+  });
+</script>
+</body>
+</html>
